@@ -1,0 +1,13 @@
+{
+  "name": "tenis-analytics",
+  "version": "1.0.0",
+  "description": "Aplicación web de analítica estadística y detección de apuestas de alta probabilidad y valor en tenis ATP/WTA con datos reales.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

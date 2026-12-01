@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtEdge · Analítica y Apuestas de Tenis (Datos Reales)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">CE</div>
+        <div>
+          <h1>CourtEdge <span class="badge-live">ATP &amp; WTA Reales</span></h1>
+          <p class="subtitle">Motor estadístico ELO por superficie, forma, saque/resto y detección de valor (2024–2026)</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="segmented" id="tourToggle" role="group" aria-label="Circuito">
+          <button type="button" data-tour="ATP" class="active">ATP Tour</button>
+          <button type="button" data-tour="ATP_CHALL">ATP Challenger</button>
+          <button type="button" data-tour="WTA">WTA</button>
+        </div>
+
+        <div class="segmented" id="surfaceToggle" role="group" aria-label="Superficie global">
+          <button type="button" data-surface="Hard" class="active">Dura</button>
+          <button type="button" data-surface="Clay">Arcilla</button>
+          <button type="button" data-surface="Grass">Hierba</button>
+        </div>
+
+        <button type="button" class="btn btn-secondary" id="refreshDataBtn" title="Descargar los últimos CSV de ATP/WTA">
+          ↻ Actualizar Datos
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Bankroll Efectivo</span>
+        <strong class="kpi-value" id="kpiBankroll">$1,000.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Precisión Real 2026 (≥70%)</span>
+        <strong class="kpi-value accent" id="kpiHighProbAcc">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">ROI Historial</span>
+        <strong class="kpi-value" id="kpiRoi">0.0%</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tasa de Acierto</span>
+        <strong class="kpi-value" id="kpiHitRate">0.0%</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Base Histórica</span>
+        <strong class="kpi-value" id="kpiDatasetInfo">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Jugadores Challenger ATP</span>
+        <strong class="kpi-value" id="kpiChallengersCount">—</strong>
+      </div>
+    </section>
+
+    <div class="disclaimer-bar">
+      <span><strong>Nota de disciplina:</strong> Ningún modelo deportivo garantiza 100% de acierto. Filtra por <strong>Confianza ≥ 65</strong>, <strong>Probabilidad ≥ 65%</strong> y <strong>EV positivo</strong>, y respeta el stake recomendado.</span>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="analyzer">1. Analizador de Partido</button>
+      <button type="button" class="tab-btn" data-tab="radar">2. Cartelera y Radar</button>
+      <button type="button" class="tab-btn" data-tab="backtest">3. Validación 2026 y Ranking ELO</button>
+      <button type="button" class="tab-btn" data-tab="history">4. Historial y Bankroll</button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: ANALYZER -->
+      <section class="tab-panel active" id="tab-analyzer">
+        <div class="card form-card">
+          <div class="analyzer-grid">
+            <div class="player-picker">
+              <label for="searchPlayerA">Jugador A</label>
+              <div class="autocomplete-wrap">
+                <input type="text" id="searchPlayerA" placeholder="Buscar jugador A (ej. Alcaraz)..." autocomplete="off" />
+                <div class="autocomplete-list hidden" id="listPlayerA"></div>
+              </div>
+              <div class="selected-pill" id="pillPlayerA"></div>
+              <div class="odds-input-row">
+                <label for="oddsA">Cuota Decimal A</label>
+                <input type="number" id="oddsA" step="0.01" min="1.01" placeholder="Ej. 1.45" value="1.48" />
+              </div>
+            </div>
+
+            <div class="match-meta">
+              <div class="vs-badge">VS</div>
+              <div class="meta-field">
+                <label for="matchBestOf">Formato</label>
+                <select id="matchBestOf">
+                  <option value="3" selected>Mejor de 3 sets</option>
+                  <option value="5">Mejor de 5 sets (Grand Slam)</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary full-width" id="analyzeBtn">Calcular Probabilidad y Valor</button>
+              <button type="button" class="btn btn-ghost full-width" id="swapPlayersBtn">⇄ Intercambiar jugadores</button>
+            </div>
+
+            <div class="player-picker">
+              <label for="searchPlayerB">Jugador B</label>
+              <div class="autocomplete-wrap">
+                <input type="text" id="searchPlayerB" placeholder="Buscar jugador B (ej. Zverev)..." autocomplete="off" />
+                <div class="autocomplete-list hidden" id="listPlayerB"></div>
+              </div>
+              <div class="selected-pill" id="pillPlayerB"></div>
+              <div class="odds-input-row">
+                <label for="oddsB">Cuota Decimal B</label>
+                <input type="number" id="oddsB" step="0.01" min="1.01" placeholder="Ej. 2.75" value="2.70" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="analysisOutput" class="analysis-output">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- TAB 2: SLATE & RADAR -->
+      <section class="tab-panel" id="tab-radar">
+        <div class="two-col-header">
+          <div>
+            <h2>Tu Cartelera del Día</h2>
+            <p class="muted">Partidos guardados desde el Analizador, ordenados automáticamente por probabilidad y valor.</p>
+          </div>
+          <div class="filter-group" id="slateFilters">
+            <button type="button" class="chip active" data-filter="all">Todos</button>
+            <button type="button" class="chip" data-filter="high">Alta Probabilidad (≥70%)</button>
+            <button type="button" class="chip" data-filter="ev">Solo EV Positivo</button>
+          </div>
+        </div>
+        <div id="slateContainer" class="cards-stack"></div>
+
+        <div class="section-divider"></div>
+
+        <div class="two-col-header">
+          <div>
+            <h2>Partidos Programados / En Vivo (ESPN)</h2>
+            <p class="muted">Consulta directa del calendario ATP y WTA actual cuando haya torneos en juego.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="loadEspnBtn">Consultar ESPN Ahora</button>
+        </div>
+        <div id="espnContainer" class="cards-stack">
+          <div class="empty-state">Haz clic en <strong>Consultar ESPN Ahora</strong> para buscar partidos programados o en vivo en ATP y WTA.</div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <div class="two-col-header">
+          <div>
+            <h2>Radar de Escenarios (Top 32 Reales)</h2>
+            <p class="muted">Cruce automático sobre los perfiles reales del circuito para visualizar favoritos sólidos vs cuotas de ejemplo. Haz clic en cualquier cruce para editar cuotas reales.</p>
+          </div>
+        </div>
+        <div id="radarContainer" class="cards-grid"></div>
+      </section>
+
+      <!-- TAB 3: BACKTEST & RANKINGS -->
+      <section class="tab-panel" id="tab-backtest">
+        <div class="card" id="backtestSummaryCard"></div>
+
+        <div class="card">
+          <div class="two-col-header">
+            <div>
+              <h2>Top 20 Jugadores por ELO en <span id="topSurfaceLabel">Dura</span></h2>
+              <p class="muted">Calculado cronológicamente sobre partidos reales 2024–2026. Haz clic en un jugador para cargarlo en el Analizador.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="topPlayersTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jugador</th>
+                  <th>Rank</th>
+                  <th>ELO Sup.</th>
+                  <th>ELO Gral.</th>
+                  <th>Victorias</th>
+                  <th>1er Saque</th>
+                  <th>Pts Saque</th>
+                  <th>Pts Resto</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY & BANKROLL -->
+      <section class="tab-panel" id="tab-history">
+        <div class="card">
+          <h2>Configuración de Bankroll y Riesgo</h2>
+          <div class="settings-row">
+            <div class="meta-field">
+              <label for="inputBankroll">Bankroll Base ($)</label>
+              <input type="number" id="inputBankroll" min="10" step="10" value="1000" />
+            </div>
+            <div class="meta-field">
+              <label for="inputKelly">Gestión de Stake (Criterio de Kelly)</label>
+              <select id="inputKelly">
+                <option value="0.25">Cuarto de Kelly (0.25x · Muy Conservador)</option>
+                <option value="0.5">Medio Kelly (0.50x · Equilibrado)</option>
+                <option value="1">Kelly Completo (1.00x · Agresivo, máx 5%)</option>
+              </select>
+            </div>
+            <div class="meta-field align-end">
+              <button type="button" class="btn btn-primary" id="saveSettingsBtn">Guardar Configuración</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="two-col-header">
+            <div>
+              <h2>Historial de Apuestas</h2>
+              <p class="muted" id="betSummaryText">Registra picks desde el Analizador para medir tu rendimiento real.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="betsTable">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Partido</th>
+                  <th>Pick</th>
+                  <th>Prob.</th>
+                  <th>Cuota</th>
+                  <th>Stake</th>
+                  <th>EV</th>
+                  <th>Estado</th>
+                  <th>Liquidar</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

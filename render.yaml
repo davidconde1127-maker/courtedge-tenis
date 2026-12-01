@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: courtedge-tenis
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /api/overview?tour=ATP&surface=Hard
+    envVars:
+      - key: NODE_ENV
+        value: production
